@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Round Robin CPU Scheduler — Circular Linked List Visualizer</title>
+  <meta
+    name="description"
+    content="Interactive Round Robin CPU Scheduling simulator powered by a genuine Circular Singly Linked List data structure."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="hero-header">
+      <div class="hero-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="14" stroke="url(#gradIcon)" stroke-width="2.5" stroke-dasharray="6 4" />
+            <circle cx="20" cy="6" r="3.5" fill="#38bdf8" />
+            <circle cx="34" cy="20" r="3.5" fill="#6366f1" />
+            <circle cx="20" cy="34" r="3.5" fill="#2dd4bf" />
+            <circle cx="6" cy="20" r="3.5" fill="#f59e0b" />
+            <defs>
+              <linearGradient id="gradIcon" x1="0" y1="0" x2="40" y2="40">
+                <stop stop-color="#38bdf8" />
+                <stop offset="1" stop-color="#818cf8" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="hero-kicker">DATA STRUCTURES &amp; APPLICATIONS · CASE STUDY</div>
+          <h1>ROUND ROBIN CPU SCHEDULER</h1>
+          <p class="hero-subtitle">Visualizing CPU Scheduling Using Circular Linked Lists.</p>
+        </div>
+      </div>
+
+      <div class="hero-status">
+        <span class="status-pill" id="simStatusPill">
+          <span class="status-dot"></span>
+          <span id="simStatusText">Ready</span>
+        </span>
+        <button class="btn btn-ghost btn-sm" id="btnResetDefaultTop" title="Restore P1–P4 default example with Quantum = 3">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          Reset Default Example
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI DASHBOARD -->
+    <section class="kpi-grid" aria-label="Scheduler Metrics">
+      <article class="kpi-card">
+        <div class="kpi-label">Total Processes</div>
+        <div class="kpi-value" id="kpiTotalProcesses">4</div>
+        <div class="kpi-sub">Loaded in queue</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Time Quantum</div>
+        <div class="kpi-value kpi-accent-cyan" id="kpiTimeQuantum">3</div>
+        <div class="kpi-sub">Max CPU slice / turn</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Current Execution Time</div>
+        <div class="kpi-value kpi-accent-indigo" id="kpiCurrentTime">0</div>
+        <div class="kpi-sub" id="kpiRoundSub">Round 1 · Idle</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Completed Processes</div>
+        <div class="kpi-value kpi-accent-teal" id="kpiCompleted">0 / 4</div>
+        <div class="kpi-sub" id="kpiRemainingSub">4 active in CLL</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Average Waiting Time</div>
+        <div class="kpi-value kpi-accent-amber" id="kpiAvgWaiting">—</div>
+        <div class="kpi-sub">Calculated on completion</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Average Turnaround Time</div>
+        <div class="kpi-value kpi-accent-violet" id="kpiAvgTurnaround">—</div>
+        <div class="kpi-sub">Arrival time = 0</div>
+      </article>
+    </section>
+
+    <!-- MAIN WORKSPACE: LEFT INPUT + CONTROLS, RIGHT CLL VISUALIZATION -->
+    <main class="workspace-grid">
+      <!-- LEFT COLUMN: PROCESS INPUT & CONTROLS -->
+      <section class="panel input-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Process Queue &amp; Controls</h2>
+            <p class="panel-desc">Configure processes and Time Quantum before starting.</p>
+          </div>
+          <span class="badge badge-info" id="lockBadge">Editable</span>
+        </div>
+
+        <!-- TIME QUANTUM -->
+        <div class="quantum-box">
+          <div class="quantum-label-row">
+            <label for="timeQuantumInput">Time Quantum (TQ)</label>
+            <span class="mono-tag">min = 1</span>
+          </div>
+          <div class="quantum-input-row">
+            <button type="button" class="btn-step" id="btnDecQuantum" aria-label="Decrease time quantum">−</button>
+            <input type="number" id="timeQuantumInput" min="1" max="50" value="3" />
+            <button type="button" class="btn-step" id="btnIncQuantum" aria-label="Increase time quantum">+</button>
+            <div class="quantum-quick">
+              <button type="button" class="chip-btn" data-q="1">Q=1</button>
+              <button type="button" class="chip-btn" data-q="2">Q=2</button>
+              <button type="button" class="chip-btn active" data-q="3">Q=3</button>
+              <button type="button" class="chip-btn" data-q="4">Q=4</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADD PROCESS FORM -->
+        <form id="addProcessForm" class="add-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label for="processIdInput">Process ID</label>
+              <input type="text" id="processIdInput" maxlength="8" placeholder="P5" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="burstTimeInput">Burst Time</label>
+              <input type="number" id="burstTimeInput" min="1" max="99" placeholder="e.g. 4" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-add" id="btnAddProcess">
+              <span>+ Add</span>
+            </button>
+          </div>
+          <p class="form-error" id="formError" role="alert" aria-live="polite"></p>
+        </form>
+
+        <!-- PROCESS TABLE -->
+        <div class="table-wrap process-list-wrap">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Process</th>
+                <th>Burst</th>
+                <th>Remaining</th>
+                <th>Status</th>
+                <th class="col-action">Action</th>
+              </tr>
+            </thead>
+            <tbody id="processTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- SIMULATION CONTROLS -->
+        <div class="controls-card">
+          <div class="controls-header">
+            <span class="controls-title">CPU Execution Controls</span>
+            <label class="speed-control" for="speedSelect">
+              <span>Speed</span>
+              <select id="speedSelect">
+                <option value="1800">Slow (1.8s)</option>
+                <option value="1050" selected>Normal (1.0s)</option>
+                <option value="550">Fast (0.55s)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="controls-grid">
+            <button type="button" class="btn btn-primary" id="btnStart">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              Start Simulation
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnNextStep">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17" y="4" width="3" height="16" rx="1"/></svg>
+              Next Step
+            </button>
+            <button type="button" class="btn btn-warning" id="btnPause" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+              Pause
+            </button>
+            <button type="button" class="btn btn-success" id="btnResume" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              Resume
+            </button>
+            <button type="button" class="btn btn-ghost btn-span-2" id="btnReset">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              Reset Simulation
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: CIRCULAR LINKED LIST VISUALIZATION -->
+      <section class="panel cll-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Circular Singly Linked List Ready Queue</h2>
+            <p class="panel-desc">Live visualization of node objects, <code>next</code> pointers, <code>last</code> pointer, and active <code>current</code> pointer.</p>
+          </div>
+          <div class="cll-legend">
+            <span class="legend-item"><span class="legend-dot dot-current"></span> current</span>
+            <span class="legend-item"><span class="legend-dot dot-last"></span> last</span>
+            <span class="legend-item"><span class="legend-dot dot-wrap"></span> last.next</span>
+            <span class="legend-item"><span class="legend-dot dot-delete"></span> removed</span>
+          </div>
+        </div>
+
+        <!-- SVG RING STAGE -->
+        <div class="cll-stage" id="cllStage">
+          <svg id="cllSvg" viewBox="0 0 720 430" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Circular Singly Linked List visualization"></svg>
+
+          <div class="cll-empty-overlay" id="cllEmptyOverlay" hidden>
+            <div class="empty-badge">EMPTY LIST</div>
+            <p class="empty-code">last = null · current = null · size = 0</p>
+            <p class="empty-desc">All processes completed and their nodes have been unlinked from the circular queue.</p>
+          </div>
+
+          <div class="cll-toast" id="cllToast" hidden></div>
+        </div>
+
+        <!-- POINTER STATE INSPECTOR -->
+        <div class="pointer-inspector">
+          <div class="ptr-card ptr-current">
+            <span class="ptr-name">current</span>
+            <span class="ptr-val" id="ptrCurrentVal">P1</span>
+          </div>
+          <div class="ptr-card ptr-last">
+            <span class="ptr-name">last</span>
+            <span class="ptr-val" id="ptrLastVal">P4</span>
+          </div>
+          <div class="ptr-card ptr-head">
+            <span class="ptr-name">last.next (head)</span>
+            <span class="ptr-val" id="ptrHeadVal">P1</span>
+          </div>
+          <div class="ptr-card ptr-size">
+            <span class="ptr-name">list.size</span>
+            <span class="ptr-val" id="ptrSizeVal">4</span>
+          </div>
+        </div>
+
+        <!-- LINK CHAIN BAR -->
+        <div class="link-chain-bar">
+          <span class="chain-label">Pointer Chain:</span>
+          <div class="chain-content" id="linkChainDisplay"></div>
+        </div>
+
+        <!-- LAST OPERATION EXPLANATION -->
+        <div class="op-banner" id="cllOpBanner">
+          <span class="op-tag">OP</span>
+          <span id="cllOpText">Circular list initialized with <code>last</code> pointing to <strong>P4</strong> and <code>last.next</code> pointing to <strong>P1</strong>. Click <strong>Next Step</strong> or <strong>Start Simulation</strong>.</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- MIDDLE ROW: GANTT CHART & EXECUTION LOG -->
+    <section class="mid-grid">
+      <!-- GANTT CHART -->
+      <div class="panel gantt-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Dynamic Gantt Chart</h2>
+            <p class="panel-desc">Real-time CPU execution intervals generated from actual scheduling steps.</p>
+          </div>
+          <span class="badge badge-subtle" id="ganttMeta">0 slices · 0 units</span>
+        </div>
+
+        <div class="gantt-scroll">
+          <div class="gantt-empty" id="ganttEmpty">
+            Run a step or start the simulation to build the Gantt chart timeline.
+          </div>
+          <div class="gantt-track-wrap" id="ganttTrackWrap" hidden>
+            <div class="gantt-track" id="ganttTrack"></div>
+            <div class="gantt-axis" id="ganttAxis"></div>
+          </div>
+        </div>
+
+        <div class="gantt-tooltip-bar" id="ganttTooltipBar">
+          Hover or click any execution slice to inspect start time, end time, duration, and remaining burst.
+        </div>
+
+        <div class="gantt-seq-wrap" id="ganttSeqWrap" hidden>
+          <div class="sub-heading">Execution Intervals</div>
+          <div class="table-wrap seq-table-scroll">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>Slice</th>
+                  <th>Process</th>
+                  <th>Interval</th>
+                  <th>Duration</th>
+                  <th>State After</th>
+                </tr>
+              </thead>
+              <tbody id="ganttSeqBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- EXECUTION LOG -->
+      <div class="panel log-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Execution Log</h2>
+            <p class="panel-desc">Step-by-step trace grouped by scheduling round.</p>
+          </div>
+          <span class="badge badge-subtle" id="logCountBadge">0 events</span>
+        </div>
+
+        <div class="log-container" id="executionLog">
+          <div class="log-empty">No execution events yet. Press <strong>Start Simulation</strong> or <strong>Next Step</strong>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERFORMANCE ANALYSIS -->
+    <section class="panel perf-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Performance Analysis</h2>
+          <p class="panel-desc">
+            <code>Turnaround Time = Completion Time − Arrival Time</code> &nbsp;·&nbsp;
+            <code>Waiting Time = Turnaround Time − Burst Time</code> (Arrival Time = 0)
+          </p>
+        </div>
+        <div class="perf-pills">
+          <span class="pill-metric">Total Time: <strong id="perfTotalTime">0</strong></span>
+          <span class="pill-metric">Context Switches: <strong id="perfContextSwitches">0</strong></span>
+          <span class="pill-metric">Total Rounds: <strong id="perfTotalRounds">0</strong></span>
+        </div>
+      </div>
+
+      <div class="perf-grid">
+        <div class="table-wrap">
+          <table class="data-table perf-table">
+            <thead>
+              <tr>
+                <th>Process</th>
+                <th>Burst</th>
+                <th>Completion</th>
+                <th>Turnaround</th>
+                <th>Waiting</th>
+                <th>Wait + Burst Breakdown</th>
+              </tr>
+            </thead>
+            <tbody id="perfTableBody"></tbody>
+            <tfoot id="perfTableFoot"></tfoot>
+          </table>
+        </div>
+
+        <div class="perf-summary-cards">
+          <div class="summary-stat stat-turnaround">
+            <span class="stat-label">Average Turnaround Time</span>
+            <span class="stat-value" id="summaryAvgTAT">—</span>
+            <span class="stat-formula" id="summaryFormulaTAT">Pending completion…</span>
+          </div>
+          <div class="summary-stat stat-waiting">
+            <span class="stat-label">Average Waiting Time</span>
+            <span class="stat-value" id="summaryAvgWT">—</span>
+            <span class="stat-formula" id="summaryFormulaWT">Pending completion…</span>
+          </div>
+          <div class="summary-stat stat-util">
+            <span class="stat-label">CPU Utilization</span>
+            <span class="stat-value" id="summaryUtil">0%</span>
+            <span class="stat-formula">Zero idle gaps (all arrive at t = 0)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIME QUANTUM COMPARISON -->
+    <section class="panel compare-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Time Quantum Impact Comparison</h2>
+          <p class="panel-desc">Compare how different Time Quantum values affect average waiting time, turnaround time, and context switches using the same circular linked list engine.</p>
+        </div>
+        <span class="badge badge-info">Click any row to apply TQ</span>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-chart-wrap">
+          <div class="chart-legend">
+            <span><i class="swatch swatch-tat"></i> Avg Turnaround Time</span>
+            <span><i class="swatch swatch-wt"></i> Avg Waiting Time</span>
+          </div>
+          <svg id="compareChartSvg" viewBox="0 0 600 260" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Time quantum comparison bar chart"></svg>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table compare-table">
+            <thead>
+              <tr>
+                <th>TQ</th>
+                <th>Avg WT</th>
+                <th>Avg TAT</th>
+                <th>Switches</th>
+                <th>Rounds</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDUCATIONAL SECTION: HOW CLL WORKS -->
+    <section class="panel edu-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Why a Circular Singly Linked List Fits Round Robin</h2>
+          <p class="panel-desc">Key data structure concepts demonstrated in this prototype.</p>
+        </div>
+      </div>
+
+      <div class="edu-grid">
+        <div class="edu-card">
+          <div class="edu-num">01</div>
+          <h3>Single <code>last</code> Pointer Design</h3>
+          <p>
+            Instead of maintaining both <code>head</code> and <code>tail</code>, the ready queue keeps only a <code>last</code> pointer.
+            The first process (head) is always accessed in <strong>O(1)</strong> time via <code>last.next</code>, and appending a new process at the tail takes <strong>O(1)</strong> time.
+          </p>
+        </div>
+        <div class="edu-card">
+          <div class="edu-num">02</div>
+          <h3>Seamless Wrap-Around Scheduling</h3>
+          <p>
+            When a process does not finish within its Time Quantum, the scheduler simply advances <code>current = current.next</code>.
+            Because the last node points directly back to the first node, CPU turns cycle naturally with zero array shifting.
+          </p>
+        </div>
+        <div class="edu-card">
+          <div class="edu-num">03</div>
+          <h3>Three Safe Deletion Cases</h3>
+          <p>
+            When <code>remaining === 0</code>, the node is unlinked by updating <code>prev.next = node.next</code>:
+            <strong>(a) Only node</strong> → set <code>last = null</code>;
+            <strong>(b) Last node</strong> → move <code>last = prev</code>;
+            <strong>(c) Head/middle</strong> → bypass the node while preserving the ring.
+          </p>
+        </div>
+        <div class="edu-card edu-code-card">
+          <div class="edu-num">04</div>
+          <h3>Core Complexity Summary</h3>
+          <table class="mini-complexity">
+            <tbody>
+              <tr><td>Insert process (at <code>last</code>)</td><td class="mono-good">O(1)</td></tr>
+              <tr><td>Advance to next turn</td><td class="mono-good">O(1)</td></tr>
+              <tr><td>Delete finished node (with <code>prev</code>)</td><td class="mono-good">O(1)</td></tr>
+              <tr><td>Traverse full ready queue</td><td class="mono-neutral">O(n)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      Round Robin CPU Scheduling Using a Circular Singly Linked List · Interactive Educational Prototype
+    </footer>
+  </div>
+
+  <script src="cll.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
